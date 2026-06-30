@@ -4,7 +4,7 @@ import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
 import './App.css'
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api';
+const API_BASE_URL = '/api';
 
 function App() {
   const [count, setCount] = useState(0)
@@ -143,13 +143,36 @@ function LeadDetails({ leadId, setCurrentScreen }) {
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [date, setDate] = useState('');
-  const [note, setNote] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
+  const [notes, setNotes] = useState('');
   const [notification, setNotification] = useState('');
-  
-  useEffect(() => { if (leadId) fetchDetails(); }, [leadId]);    
-  
+
+  const fetchDetails = () => {
+    setLoading(true);
+    setError(null);
+
+    fetch(`${API_BASE_URL}/leads/${leadId}`)
+      .then((response) => response.json())
+      .then((data) => {
+        setLead(data.data || null);
+        setLoading(false);
+      })
+      .catch((error) => {
+        setError(error);
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    if (leadId) {
+      fetchDetails();
+    }
+  }, [leadId]);
+
   const handleStatusChange = (status) => {
+    setError(null);
+    setNotification('');
+
     fetch(`${API_BASE_URL}/leads/${leadId}/status`, {
       method: 'PUT',
       headers: {
@@ -159,48 +182,119 @@ function LeadDetails({ leadId, setCurrentScreen }) {
     })
       .then((response) => response.json())
       .then((data) => {
-        setLead(data.data);
+        if (data.error) {
+          throw new Error(data.error);
+        }
+        setLead((currentLead) => currentLead ? { ...currentLead, status } : currentLead);
         setNotification('Status updated successfully');
-        fetchDetails(); // Refresh lead details after s
+        fetchDetails();
       })
       .catch((error) => {
         setError(error);
       });
-  }
+  };
+
   const handleAddFollowUp = (e) => {
     e.preventDefault();
+    setError(null);
+    setNotification('');
+
     fetch(`${API_BASE_URL}/leads/${leadId}/follow-ups`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ date, note }),
+      body: JSON.stringify({ followup_date: followUpDate, notes }),
     })
       .then((response) => response.json())
       .then((data) => {
+        if (data.error) {
+          throw new Error(data.error);
+        }
         setNotification('Follow-up added successfully');
-        setDate('');
-        setNote('');
-        fetchDetails(); // Refresh lead details after adding follow-up
+        setFollowUpDate('');
+        setNotes('');
+        fetchDetails();
       })
       .catch((error) => {
         setError(error);
       });
   };
-if (!lead) {
+
+  if (loading) {
     return <p>Loading lead details...</p>;
   }
 
-  const fetchDetails = () => {
-    fetch(`${API_BASE_URL}/leads/${leadId}`)
-      .then((response) => response.json())
-      .then((data) => {
-        setLead(data.data);
-      })
-      .catch((error) => {
-        setError(error);
-      });
-  };
+  if (error) {
+    return (
+      <div>
+        <button onClick={() => setCurrentScreen(['list'])}>Back to List</button>
+        <p>Error: {error.message}</p>
+      </div>
+    );
+  }
+
+  if (!lead) {
+    return (
+      <div>
+        <button onClick={() => setCurrentScreen(['list'])}>Back to List</button>
+        <p>No lead found.</p>
+      </div>
+    );
+  }
+
+  const followUps = lead.follow_ups || lead.followUps || [];
+
+  return (
+    <div>
+      <button onClick={() => setCurrentScreen(['list'])} style={{ marginBottom: '1rem' }}>
+        Back to List
+      </button>
+
+      {notification && <p style={{ color: 'green' }}>{notification}</p>}
+
+      <h2>Lead Details</h2>
+      <p><strong>Name:</strong> {lead.name}</p>
+      <p><strong>Email:</strong> {lead.email}</p>
+      <p><strong>Phone:</strong> {lead.phone || 'N/A'}</p>
+      <p><strong>Source:</strong> {lead.source || 'N/A'}</p>
+      <p><strong>Status:</strong> {lead.status}</p>
+
+      <div style={{ margin: '1rem 0' }}>
+        <strong>Update status:</strong>
+        <div style={{ marginTop: '0.5rem' }}>
+          <button onClick={() => handleStatusChange('contacted')} style={{ marginRight: '0.5rem' }}>Contacted</button>
+          <button onClick={() => handleStatusChange('qualified')} style={{ marginRight: '0.5rem' }}>Qualified</button>
+          <button onClick={() => handleStatusChange('lost')}>Lost</button>
+        </div>
+      </div>
+
+      <form onSubmit={handleAddFollowUp} style={{ marginTop: '1rem' }}>
+        <div>
+          <label>Follow-up date:</label>
+          <input type="date" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)} required />
+        </div>
+        <div style={{ marginTop: '0.5rem' }}>
+          <label>Notes:</label>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} required />
+        </div>
+        <button type="submit" style={{ marginTop: '0.5rem' }}>Add Follow-Up</button>
+      </form>
+
+      <h3>Follow-ups</h3>
+      {followUps.length > 0 ? (
+        <ul>
+          {followUps.map((followUp) => (
+            <li key={followUp.id}>
+              <strong>{followUp.followup_date || followUp.date}</strong> - {followUp.follow_up_notes || followUp.notes || followUp.note || 'No notes'}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No follow-ups yet.</p>
+      )}
+    </div>
+  );
 }
 
 export default App

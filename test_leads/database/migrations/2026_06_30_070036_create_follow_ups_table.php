@@ -14,7 +14,8 @@ return new class extends Migration
         Schema::create('leads_follow_ups', function (Blueprint $table) {
             $table->id();
             $table->foreignId('lead_id')->constrained('leads')->onDelete('cascade');
-            $table->text('follow_up_notes');
+            $table->date('followup_date')->nullable();
+            $table->text('follow_up_notes')->nullable();
             $table->text('note')->nullable();
             $table->timestamps();
         });

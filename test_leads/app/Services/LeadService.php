@@ -2,8 +2,6 @@
 namespace App\Services;
 
 use App\Models\Lead;
-
-use App\Models\Followup;
 use Illuminate\Database\Eloquent\Collection;
 class LeadService
 {
@@ -21,9 +19,9 @@ class LeadService
         $lead->update(['status' => $status]);
         return $lead;
     }
-    public function addFollowUp(Lead $lead,array $data)
+    public function addFollowUp(Lead $lead, array $data)
     {
-        return $lead->FollowUps()->create($data);
+        return $lead->followUps()->create($data);
     }
     public function getLeadDetails(Lead $lead): Lead
     {

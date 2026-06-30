@@ -60,8 +60,14 @@ class LeadController extends Controller
             'followup_date' => 'required|date',
             'notes' => 'required|string',
         ]);
+
         try {
-            $followUp = $this->leadService->addFollowUp($lead, $validatedData);
+            $payload = [
+                'followup_date' => $validatedData['followup_date'],
+                'follow_up_notes' => $validatedData['notes'],
+            ];
+
+            $followUp = $this->leadService->addFollowUp($lead, $payload);
             return response()->json(['success' => true, 'data' => $followUp, 'message' => 'Follow-Up Added Successfully'], 201);
         } catch (Exception $e) {
             return response()->json(['success' => false, 'message' => 'Failed To Add Follow-Up'], 500);

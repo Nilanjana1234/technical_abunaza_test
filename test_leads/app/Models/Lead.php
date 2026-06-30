@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\FollowUp;
 
 class Lead extends Model
 {
@@ -18,6 +19,6 @@ class Lead extends Model
     ];
     public function followUps(): HasMany
     {
-        return $this->hasMany(Followup::class);
+        return $this->hasMany(FollowUp::class);
     }
 }
